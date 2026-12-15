@@ -127,8 +127,7 @@ details.sec>div{font-size:14px;padding:0 0 10px 1.3em}
 <input type="search" id="q" placeholder="Search resort, school, town" aria-label="Search">
 <select id="pref" aria-label="Prefecture"><option value="">All prefectures</option><option>Nagano</option><option>Hokkaido</option><option>Niigata</option></select>
 <select id="car" aria-label="Car need"><option value="">Any car need</option><option value="no">No car</option><option value="helpful">Car helpful</option><option value="yes">Car needed</option></select>
-<select id="age" aria-label="Youngest skier"><option value="">Any kid age</option><option value="3">Youngest is 3</option><option value="4">Youngest is 4</option><option value="5">Youngest is 5</option><option value="6">Youngest is 6</option></select>
-<select id="mode" aria-label="Lesson type"><option value="g">Group lesson</option><option value="p">Group or private</option></select>
+<select id="age" aria-label="Youngest skier"><option value="3">Youngest skier: 3</option><option value="4">Youngest skier: 4</option><option value="5">Youngest skier: 5</option><option value="6">Youngest skier: 6</option><option value="7">Youngest skier: 7+</option></select>
 <label class="ck"><input type="checkbox" id="brief"> Small hills</label>
 </div>
 <div class="split" id="split">
@@ -139,23 +138,33 @@ details.sec>div{font-size:14px;padding:0 0 10px 1.3em}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
 <script>
 {
-const T={A:"English kids group takes age 4",B:"Kids group 5+ or age 4 private only",C:"English private only",X:"No English school"};
+let AGE=4;
+const Tt=t=>({A:`English kids group takes age ${AGE}`,B:`English kids groups, but not for age ${AGE} (or limited English)`,C:"English instruction, but no kids group found",X:"No English instruction found"})[t];
 const COL={A:"#e04a2f",B:"#3c6fd8",C:"#8a6bd1",X:"#9aa3b8"};
 const order={A:0,B:1,C:2,X:3},T4="ABCX";
+const n=v=>/^\d+$/.test(v)?+v:99;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const val=s=>s&&s!=="unknown"?s:"";
 const url=u=>/^https?:\/\//.test(u)?u:"";
-const tierOf=r=>/^[ABCX]$/.test(r.fit_tier)?r.fit_tier:"X";
-const n=v=>/^\d+$/.test(v)?+v:99;
+const eng0=s=>s.english==="yes"||s.english==="limited";
+const liveTier=r=>{const ss=S[r.id]||[];
+  if(ss.some(s=>s.english==="yes"&&n(s.kids_group_min_age)<=AGE))return "A";
+  if(ss.some(s=>eng0(s)&&n(s.kids_group_min_age)<99))return "B";
+  if(ss.some(eng0)||/^[ABC]$/.test(r.fit_tier))return "C";
+  return "X"};
+const tierOf=r=>r._t||"X";
+const retier=()=>{for(const r of R){r._t=liveTier(r);
+  const ss=(S[r.id]||[]).filter(s=>s.lat!==""&&s.lat!=null);
+  const pk=ss.find(s=>s.english==="yes"&&n(s.kids_group_min_age)<=AGE)||ss.find(s=>s.english==="yes"&&n(s.kids_group_min_age)<99)||ss.find(s=>s.english==="yes")||ss.find(eng0);
+  r._sch=pk?(pk.meeting_point||pk.school):"";r._ll=pk?[pk.lat,pk.lng]:(r.lat!==""?[r.lat,r.lng]:null)}};
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const panel=$("panel");
 let R=[],S={},BY={},tier=new Set(),AL=null,ID={},sel=null,browseTop=0,rows=[];
 const st=(()=>{try{return JSON.parse(localStorage.getItem("jsk")||"{}")}catch(e){return {}}})();
-const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({lk:st.lk,closedRg:[...closedRg],base:st.base,snow:st.snow,openAll,q:$("q").value,pref:$("pref").value,car:$("car").value,age:$("age").value,mode:$("mode").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({lk:st.lk,closedRg:[...closedRg],base:st.base,snow:st.snow,openAll,q:$("q").value,pref:$("pref").value,car:$("car").value,age:$("age").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
 
 const eng=s=>s.english==="yes"||s.english==="limited";
-const fits=(r,age,mode)=>!age||(S[r.id]||[]).some(s=>eng(s)&&(n(s.kids_group_min_age)<=age||(mode==="p"&&n(s.private_min_age)<=age)));
 const youngest=r=>{const m=Math.min(99,...(S[r.id]||[]).filter(eng).map(s=>n(s.kids_group_min_age)));return m<99?m:null};
 const lk=(v,self)=>{if(!AL)return esc(v);let o="",i=0,m;v=String(v);AL.lastIndex=0;
   while((m=AL.exec(v))){const id=ID[m[0]];if(id&&id!==self&&BY[id]){o+=esc(v.slice(i,m.index))+`<a class="rl" href="#r-${esc(id)}">${esc(m[0])}</a>`;i=m.index+m[0].length}}
@@ -184,7 +193,7 @@ const browse=list=>{
   const regs=[...new Set(list.map(r=>r.area))];
   const tree=regs.map(g=>{
     const cls={};for(const r of list.filter(r=>r.area===g))(cls[r.cluster]??=[]).push(r);
-    const ks=Object.keys(cls).sort((x,y)=>best(cls[x])-best(cls[y])||cls[y].filter(r=>r.fit_tier==="A").length-cls[x].filter(r=>r.fit_tier==="A").length||x.localeCompare(y));
+    const ks=Object.keys(cls).sort((x,y)=>best(cls[x])-best(cls[y])||cls[y].filter(r=>tierOf(r)==="A").length-cls[x].filter(r=>tierOf(r)==="A").length||x.localeCompare(y));
     return `<details class="rg" data-rg="${esc(g)}"${openAll||!closedRg.has(g)?" open":""}><summary><h2 class="reg">${esc(g)}</h2><span class="tally">${list.filter(r=>r.area===g).length}</span></summary>`+ks.map(k=>{const rs=cls[k],b=T4[best(rs)];
       const tally=T4.split("").map(t=>[t,rs.filter(r=>tierOf(r)===t).length]).filter(x=>x[1]).map(([t,c])=>`${c} ${t}`).join(" · ");
       const gs={};for(const r of rs)(gs[r.complex||""]??=[]).push(r);
@@ -196,11 +205,11 @@ const browse=list=>{
 
 /* ---------- detail (right pane) ---------- */
 const school=s=>{
-  const four=s.kids_group_4yo==="yes"?`<span class="chip hot">takes 4yo</span>`:"";
+  const four=s.english==="yes"&&n(s.kids_group_min_age)<=AGE?`<span class="chip hot">takes age ${AGE}</span>`:"";
   const age=val(s.kids_group_min_age)?`<span class="chip">group ${esc(s.kids_group_min_age)}+</span>`:"";
   const bits=[s.presence==="visits"?"visits this area":"based here",val(s.private_min_age)&&`private from ${esc(s.private_min_age)}`,s.adult_beginner_group==="yes"&&"adult beginner group",val(s.childcare)&&s.childcare!=="no"&&`childcare: ${esc(s.childcare)}`,s.english==="limited"&&"limited English",s.english==="no"&&"Japanese only"].filter(Boolean);
   const nm=url(s.url)?`<a href="${esc(s.url)}">${esc(s.school)}</a>`:esc(s.school);
-  return `<details class="sec"${openAll?" open":""}><summary><b>${esc(s.school)}</b><span>${age}${four}</span></summary><div>${nm} · ${bits.join(" · ")}${val(s.kids_program_note)?`<br>${esc(s.kids_program_note)}`:""}${val(s.season_note)?`<br><span class="sub">${esc(s.season_note)}</span>`:""}${val(s.booking_note)?`<br><span class="sub">${esc(s.booking_note)}</span>`:""}</div></details>`};
+  return `<details class="sec"${openAll?" open":""}><summary><b>${esc(s.school)}</b><span>${age}${four}</span></summary><div>${nm}${url(s.map_url)?` · <a href="${esc(s.map_url)}">${s.meeting_point?esc(s.meeting_point)+" on ":""}Google Maps</a>`:""} · ${bits.join(" · ")}${val(s.kids_program_note)?`<br>${esc(s.kids_program_note)}`:""}${val(s.season_note)?`<br><span class="sub">${esc(s.season_note)}</span>`:""}${val(s.booking_note)?`<br><span class="sub">${esc(s.booking_note)}</span>`:""}</div></details>`};
 const tile=(k,body,full)=>`<div class="tile" title="${esc(full||"")}"><span class="k">${k}</span>${body}</div>`;
 const detail=r=>{
   const t=tierOf(r),y=youngest(r);
@@ -224,7 +233,7 @@ const detail=r=>{
   const cx=r.complex?R.filter(x=>x.complex===r.complex&&x.id!==r.id):[];
   const sib=R.filter(x=>x.cluster===r.cluster&&x.id!==r.id&&!cx.includes(x)).sort((a,b)=>order[tierOf(a)]-order[tierOf(b)]||a.name.localeCompare(b.name));
   return `<div class="hd"><button class="back" id="back">← All ski areas</button>${togBtn()}</div>
-  <div class="top"><div class="tag t${t}" title="${esc(T[t])}">${t}</div><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.name_ja)}${val(r.size)?` · ${esc(r.size)}`:""}</div>${crumb}</div></div>
+  <div class="top"><div class="tag t${t}" title="${esc(Tt(t))}">${t}</div><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.name_ja)}${val(r.size)?` · ${esc(r.size)}`:""}</div>${crumb}</div></div>
   ${tiles?`<div class="tiles">${tiles}</div>`:""}
   <div class="links">${url(r.trail_map_url)?`<a href="${esc(r.trail_map_url)}">Trail map${[r.trail_map_kind==="pdf"&&"PDF",val(r.trail_map_season)].filter(Boolean).length?` (${[r.trail_map_kind==="pdf"&&"PDF",val(r.trail_map_season)].filter(Boolean).join(", ")})`:""}</a>`:""}${url(r.map_url)?`<a href="${esc(r.map_url)}">Google Maps</a>`:""}</div>
   ${sc.length?`<h4>Ski schools</h4>${sc.map(school).join("")}`:""}
@@ -251,7 +260,7 @@ const pointAt=(pts,label)=>{if(!M)return;if(!edge){edge=document.createElement("
   edge.style.left=x+"px";edge.style.top=y+"px";
   edge.innerHTML=`<i style="transform:rotate(${Math.atan2(dy,dx)*180/Math.PI}deg)"></i><span>${esc(label)}</span>`;edge.hidden=false};
 const hi=(key,ids,label)=>{if(!HL||key===hiKey)return;hiKey=key;HL.clearLayers();if(edge)edge.hidden=true;if(!ids)return;
-  const pts=ids.filter(i=>BY[i]&&BY[i].lat!=="").map(i=>[BY[i].lat,BY[i].lng]);if(!pts.length)return;
+  const pts=ids.filter(i=>BY[i]&&BY[i]._ll).map(i=>BY[i]._ll);if(!pts.length)return;
   const o={pane:"hl",interactive:false,color:"#e04a2f",weight:30,opacity:.38,lineJoin:"round",lineCap:"round",fillColor:"#e04a2f",fillOpacity:.3};
   const h=hull(pts);(h.length>2?L.polygon(h,o):h.length===2?L.polyline(h,o):L.circleMarker(h[0],{...o,radius:16,weight:10})).addTo(HL);
   pointAt(pts,label||"");
@@ -276,9 +285,9 @@ if(window.L){
 }else{$("mapbox").hidden=true;$("split").classList.add("nomap")}
 const RAD={A:9,B:7,C:6,X:4};
 const ring=(lat,lng,km)=>Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;return [lat+km/111*Math.sin(a),lng+km/(111*Math.cos(lat*Math.PI/180))*Math.cos(a)]});
-const drawLinks=()=>{if(!LK)return;LK.clearLayers();const g={};for(const r of R)if(r.complex&&r.lat!=="")(g[r.complex]??=[]).push(r);
+const drawLinks=()=>{if(!LK)return;LK.clearLayers();const g={};for(const r of R)if(r.complex&&r._ll)(g[r.complex]??=[]).push(r);
   for(const [k,rs] of Object.entries(g)){if(rs.length<2)continue;
-    L.polygon(hull(rs.flatMap(r=>ring(r.lat,r.lng,1.5))),{pane:"lk",color:"#121a33",weight:2,dashArray:"7 6",fillColor:"#121a33",fillOpacity:.06})
+    L.polygon(hull(rs.flatMap(r=>ring(r._ll[0],r._ll[1],1.5))),{pane:"lk",color:"#121a33",weight:2,dashArray:"7 6",fillColor:"#121a33",fillOpacity:.06})
      .bindTooltip("Linked on one pass: "+k,{sticky:true}).on("click",()=>{location.hash="c-"+slug(rs[0].cluster)}).addTo(LK)}};
 const dotStyle=(r,on)=>{const t=tierOf(r);return on?{radius:RAD[t]+5,color:"#121a33",weight:3,fillColor:COL[t],fillOpacity:1}:{radius:RAD[t],color:"#fff",weight:1.5,fillColor:COL[t],fillOpacity:.95}};
 const mark=id=>{
@@ -291,16 +300,16 @@ const mark=id=>{
 const drawMap=list=>{
   if(!ML)return;ML.clearLayers();MK={};hiKey="";HL.clearLayers();
   const show=list.slice();if(sel&&!show.includes(BY[sel]))show.push(BY[sel]);
-  for(const r of show.filter(r=>r.lat!==""&&r.lng!=="").sort((a,b)=>order[tierOf(b)]-order[tierOf(a)])){
-    const m=L.circleMarker([r.lat,r.lng],dotStyle(r,r.id===sel)).addTo(ML);
-    m.bindTooltip(r.name);m.on("click",()=>{location.hash="r-"+r.id});m.on("mouseover",()=>mark(r.id));m.on("mouseout",()=>mark(null));MK[r.id]=m}
+  for(const r of show.filter(r=>r._ll).sort((a,b)=>order[tierOf(b)]-order[tierOf(a)])){
+    const m=L.circleMarker(r._ll,dotStyle(r,r.id===sel)).addTo(ML);
+    m.bindTooltip(r._sch?`${esc(r.name)}<br><small>${esc(r._sch)}</small>`:esc(r.name));m.on("click",()=>{location.hash="r-"+r.id});m.on("mouseover",()=>mark(r.id));m.on("mouseout",()=>mark(null));MK[r.id]=m}
   if(sel&&MK[sel])MK[sel].bringToFront()};
-const focus=r=>{if(!M||r.lat==="")return;const ll=L.latLng(r.lat,r.lng);if(M.getZoom()<7||!M.getBounds().pad(-.1).contains(ll))M.setView(ll,Math.max(M.getZoom(),8))};
+const focus=r=>{if(!M||!r._ll)return;const ll=L.latLng(r._ll);if(M.getZoom()<7||!M.getBounds().pad(-.1).contains(ll))M.setView(ll,Math.max(M.getZoom(),8))};
 
 /* ---------- state + routing ---------- */
-const filt=()=>{const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value,age=+$("age").value||0,mode=$("mode").value;
-  return R.filter(r=>fits(r,age,mode)&&(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(r.fit_tier))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))};
-const tierBtns=()=>{$("tiers").innerHTML=T4.split("").map(t=>`<button data-t="${t}" aria-pressed="${tier.has(t)}" title="${esc(T[t])}"><b>${R.filter(r=>r.fit_tier===t).length}</b>${t}</button>`).join("")};
+const filt=()=>{const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value;
+  return R.filter(r=>(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(tierOf(r)))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))};
+const tierBtns=()=>{$("tiers").innerHTML=T4.split("").map(t=>`<button data-t="${t}" aria-pressed="${tier.has(t)}" title="${esc(Tt(t))}"><b>${R.filter(r=>tierOf(r)===t).length}</b>${t}</button>`).join("")};
 const draw=()=>{rows=filt();drawMap(rows);if(!sel)browse(rows.filter(r=>$("brief").checked||r.depth!=="brief"));save()};
 const route=()=>{
   hi("",null);mark(null);
@@ -317,7 +326,7 @@ const route=()=>{
 const init=d=>{
   R=d.resorts;for(const r of R)BY[r.id]=r;for(const s of d.schools)(S[s.resort_id]??=[]).push(s);
   if(d.aliases){for(const [a,i] of d.aliases)ID[a]=i;AL=new RegExp("\\b("+d.aliases.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","g")}
-  $("q").value=st.q||"";$("pref").value=st.pref||"";$("car").value=st.car||"";$("age").value=st.age||"";$("mode").value=st.mode||"g";$("brief").checked=!!st.brief;tier=new Set(st.tier||[]);
+  $("q").value=st.q||"";$("pref").value=st.pref||"";$("car").value=st.car||"";$("age").value=["3","4","5","6","7"].includes(st.age)?st.age:"4";AGE=+$("age").value;retier();$("brief").checked=!!st.brief;tier=new Set(st.tier||[]);
   tierBtns();drawLinks();rows=filt();route();if(M)setTimeout(()=>M.invalidateSize(),0)};
 
 /* ---------- events ---------- */
@@ -335,7 +344,8 @@ panel.addEventListener("mouseover",e=>{
 panel.addEventListener("mouseleave",()=>{hi("",null);if(tipOn){MK[tipOn]?.closeTooltip();tipOn=null}});
 $("tiers").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.t;if(!t)return;tier.has(t)?tier.delete(t):tier.add(t);tierBtns();draw()});
 document.querySelector(".zoom").addEventListener("click",e=>{const z=e.target.dataset.z;if(z&&M)M.fitBounds(Z[z])});
-for(const id of ["q","pref","car","age","mode","brief"])$(id).addEventListener("input",draw);
+for(const id of ["q","pref","car","brief"])$(id).addEventListener("input",draw);
+$("age").addEventListener("input",()=>{AGE=+$("age").value;retier();drawLinks();tierBtns();draw();if(sel)panel.innerHTML=detail(BY[sel])});
 panel.addEventListener("toggle",e=>{const d=e.target;if(d.matches?.("details.rg")){d.open?closedRg.delete(d.dataset.rg):closedRg.add(d.dataset.rg);save()}},true);
 window.addEventListener("hashchange",route);
 window.addEventListener("popstate",route);
