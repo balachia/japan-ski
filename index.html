@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kid-friendly ski areas</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A filterable catalog of ski areas in Nagano and Hokkaido, Japan, with the English-language ski schools at each, the youngest age they take in kids group lessons, access, whether a car is needed, and lodging notes. Filter by region, fit tier, car need and text search. Looks like a ski resort guide or directory with indigo bands and red tier badges.">
+<meta name="claude:search" content="A map and catalog of ski areas in Nagano, Myoko and Hokkaido, Japan, rated by their English-language ski schools and the youngest age their kids group lessons take. Click a ski area on the map to see its schools, terrain, access and linked areas, or browse by region and cluster. Two-pane layout with a map on the left and details on the right.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
@@ -13,144 +13,333 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1228);--ink:light-dark(#121a33,#e9edf7);--mute:light-dark(#5a6380,#9aa3c0);--band:#1b2b5e;--card:light-dark(#f3f6fb,#151d3a);--line:light-dark(#d9dfec,#27315a);--red:#e04a2f;--b:#3c6fd8;--c:#8a6bd1;--x:light-dark(#9aa3b8,#56607e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans",sans-serif;line-height:1.05;margin:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans",sans-serif;line-height:1.1;margin:0}
 a{color:inherit}
-header{background:var(--band);color:#fff;padding:28px 16px 22px}
-.w{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(32px,5vw,48px)}
-header p{margin:10px 0 0;color:#c9d2ee;max-width:70ch}
-.tiers{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.tiers button{font:inherit;color:#fff;background:#ffffff14;border:1px solid #ffffff33;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:start}
+header{background:var(--band);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font-size:clamp(22px,3vw,32px)}
+.tiers{display:flex;flex-wrap:wrap;gap:6px}
+.tiers button{font:inherit;font-size:14px;color:#fff;background:#ffffff14;border:1px solid #ffffff33;border-radius:8px;padding:4px 10px;min-height:36px;cursor:pointer}
 .tiers button[aria-pressed=true]{background:#fff;color:var(--band)}
-.tiers b{font-size:26px;font-family:"Zen Kaku Gothic New",sans-serif;margin-inline-end:8px}
-.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
-.bar .w{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
-input[type=search]{flex:1 1 200px}
+.tiers b{font-size:17px;margin-inline-end:6px;font-family:"Zen Kaku Gothic New",sans-serif}
+.bar{border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:44px}
+input[type=search]{flex:1 1 180px}
 label.ck{display:flex;gap:6px;align-items:center;min-height:44px;color:var(--mute)}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-main{padding:16px}
-.count{color:var(--mute);font-size:14px;margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
-article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-article.brief{padding:10px 14px;gap:4px}
-.top{display:flex;gap:10px;align-items:flex-start}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.split.nomap{grid-template-columns:minmax(0,1fr)}
+#mapbox{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:var(--card)}
+.zoom{position:absolute;z-index:500;top:10px;right:10px;display:flex;gap:6px}
+.zoom button{font:600 14px "Noto Sans",sans-serif;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+#panel{overflow-y:auto;min-height:0;padding:12px 18px 48px;border-left:1px solid var(--line)}
+@media(max-width:900px){body{display:block;overflow:auto;height:auto}.split{display:block}#mapbox{height:48vh}#panel{border-left:0;overflow:visible}}
+.count{color:var(--mute);font-size:14px;margin:0 0 6px}
+.reg{margin:0;font-size:24px}
+details.rg{margin-top:14px}
+details.rg>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 0}
+details.rg>summary::-webkit-details-marker{display:none}
+details.rg>summary::before{content:"▸";color:var(--mute);font-size:18px}
+details.rg[open]>summary::before{content:"▾"}
+a.row.hot{background:color-mix(in srgb,var(--red) 14%,transparent);box-shadow:inset 3px 0 0 var(--red)}
+a.rl.hot{background:color-mix(in srgb,var(--red) 22%,transparent)}
+summary.hot{background:color-mix(in srgb,var(--red) 14%,transparent);border-radius:8px}
+details.cl{border-top:1px solid var(--line);padding:6px 0}
+details.cl>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;list-style:none;min-height:44px}
+details.cl>summary::-webkit-details-marker{display:none}
+details.cl>summary h3{font-size:19px}
+.tally{font-size:13px;color:var(--mute)}
+.cxh{margin:8px 0 2px 8px;font-weight:600;color:var(--red);font-size:13px}
+.cxh.sep{color:var(--mute)}
+a.row{display:flex;gap:10px;align-items:center;text-decoration:none;border-radius:8px;padding:5px 8px;min-height:44px}
+a.row:hover,a.row:focus-visible{background:var(--card)}
+.row .nm{font-weight:600}
+.row .sub{display:block;font-size:13px;color:var(--mute)}
 .tag{flex:none;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 18px "Zen Kaku Gothic New",sans-serif}
-.tA{background:var(--red)}.tB{background:var(--b)}.tC{background:var(--c)}.tX,.t{background:var(--x)}
-h3{font-size:19px}
+.tag.s{width:28px;height:28px;font-size:15px;border-radius:6px}
+.tA{background:var(--red)}.tB{background:var(--b)}.tC{background:var(--c)}.tX{background:var(--x)}
+.back{font:600 15px "Noto Sans",sans-serif;color:var(--b);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.crumb{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 6px;margin-top:2px}
+.crumb .cx{color:var(--red);font-weight:600}
+.top{display:flex;gap:12px;align-items:flex-start;margin:4px 0 12px}
+.top h2{font-size:26px}
 .sub{color:var(--mute);font-size:14px}
-.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px;margin:0}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0 0 12px}
 .facts dt{color:var(--mute)}.facts dd{margin:0}
-.sch{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
-.sch div{margin-bottom:6px}
+h4{font:700 15px "Zen Kaku Gothic New",sans-serif;margin:16px 0 6px}
+.sch{font-size:14px}
+.sch div{margin-bottom:8px}
 .sch strong{font-weight:600}
 .yes{color:var(--red);font-weight:600}
 .notes{font-size:14px}
-.links{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
-.links a{color:var(--b)}
-details summary{cursor:pointer;color:var(--mute);font-size:13px}
-.mapwrap{position:relative;margin-bottom:18px}
-#map{height:clamp(320px,55vh,560px);border-radius:12px;border:1px solid var(--line);background:var(--card)}
-.zoom{position:absolute;z-index:500;top:10px;right:10px;display:flex;gap:6px}
-.zoom button{font:600 14px "Noto Sans",sans-serif;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.leaflet-popup-content{font:14px/1.4 "Noto Sans",sans-serif}
-.leaflet-popup-content button{font:inherit;color:var(--b);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
-article.flash{outline:3px solid var(--red)}
-.v{font-size:13px;color:var(--mute)}
-.empty{color:var(--mute);padding:40px 0;text-align:center}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.v{font-size:13px;color:var(--mute);margin-top:6px}
+.links{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin-top:10px}
+.links a,a.rl{color:var(--b)}
+a.rl{font-weight:600;text-decoration:underline dotted}
+details.src summary{cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px}
+details.src a{font-size:13px;color:var(--b)}
+.empty{color:var(--mute);padding:30px 0}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tog{font:600 14px "Noto Sans",sans-serif;color:var(--mute);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-height:36px;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:help}
+.tile .k{display:block;font-size:12px;color:var(--mute)}
+.tile .big{font:700 24px/1.1 "Zen Kaku Gothic New",sans-serif}
+.tile .w{font-size:14px;font-weight:600}
+.dots{display:inline-flex;gap:3px;vertical-align:middle;margin-inline-end:6px}
+.dots i{width:13px;height:13px;border-radius:50%;background:linear-gradient(90deg,var(--red) var(--f),var(--line) var(--f))}
+.mix{display:flex;height:18px;border-radius:4px;overflow:hidden;font:600 11px/18px "Noto Sans",sans-serif;color:#fff;text-align:center;margin:3px 0}
+.mix i{font-style:normal;min-width:14px}
+.m0{background:#2e9e5b}.m1{background:#d0363f}.m2{background:#1d1d24}
+.meter{display:inline-flex;gap:2px;vertical-align:middle;margin-inline-end:6px}
+.meter i{width:14px;height:12px;border-radius:2px;background:var(--line)}
+.meter i.on{background:var(--b)}
+.meter.hot i.on{background:var(--red)}
+.row .mini{margin-inline-start:auto;width:64px;flex:none}
+.row .mini .mix{height:8px;font-size:0}
+details.sec{border-top:1px solid var(--line)}
+details.sec>summary{cursor:pointer;padding:8px 0;font-size:14px;list-style:none;display:flex;gap:8px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"▸";color:var(--mute)}
+details.sec[open]>summary::before{content:"▾"}
+details.sec>summary b{flex:none;min-width:8.5em}
+details.sec>summary span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.sec[open]>summary span{display:none}
+details.sec>div{font-size:14px;padding:0 0 10px 1.3em}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--card);border:1px solid var(--line);margin-inline-start:4px}
+.chip.hot{background:var(--red);border-color:var(--red);color:#fff}
+.edge{position:absolute;z-index:600;pointer-events:none;transform:translate(-50%,-50%)}
+.edge i{display:block;width:0;height:0;border-left:22px solid var(--red);border-top:12px solid transparent;border-bottom:12px solid transparent;filter:drop-shadow(0 1px 2px #0006)}
+.edge span{position:absolute;top:26px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--band);color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px}
+.edge.r span{left:auto;right:-10px;transform:none}.edge.l span{left:-10px;transform:none}.edge.b span{top:auto;bottom:26px}
+.leaflet-tooltip{font:13px "Noto Sans",sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header><div class="w">
+<header>
 <h1>Kid-friendly ski areas</h1>
-<p>Ski areas in Nagano, Myoko and Hokkaido, rated by their English-language ski schools. A means an English kids group lesson takes a 4-year-old.</p>
 <div class="tiers" id="tiers"></div>
-</div></header>
-<div class="bar"><div class="w">
-<input type="search" id="q" placeholder="Search resort, school, town">
-<select id="pref"><option value="">All prefectures</option><option>Nagano</option><option>Hokkaido</option><option>Niigata</option></select>
-<select id="car"><option value="">Any car need</option><option value="no">No car</option><option value="helpful">Car helpful</option><option value="yes">Car needed</option></select>
+</header>
+<div class="bar">
+<input type="search" id="q" placeholder="Search resort, school, town" aria-label="Search">
+<select id="pref" aria-label="Prefecture"><option value="">All prefectures</option><option>Nagano</option><option>Hokkaido</option><option>Niigata</option></select>
+<select id="car" aria-label="Car need"><option value="">Any car need</option><option value="no">No car</option><option value="helpful">Car helpful</option><option value="yes">Car needed</option></select>
 <select id="age" aria-label="Youngest skier"><option value="">Any kid age</option><option value="3">Youngest is 3</option><option value="4">Youngest is 4</option><option value="5">Youngest is 5</option><option value="6">Youngest is 6</option></select>
 <select id="mode" aria-label="Lesson type"><option value="g">Group lesson</option><option value="p">Group or private</option></select>
 <label class="ck"><input type="checkbox" id="brief"> Small hills</label>
-</div></div>
-<main><div class="w">
-<div class="mapwrap" id="mapwrap"><div id="map"></div><div class="zoom"><button data-z="all">All</button><button data-z="hok">Hokkaido</button><button data-z="nag">Nagano</button></div></div>
-<p class="count" id="count">Loading…</p>
-<div class="grid" id="grid"></div>
-</div></main>
+</div>
+<div class="split" id="split">
+<div id="mapbox"><div id="map"></div><div class="zoom"><button data-z="all">All</button><button data-z="hok">Hokkaido</button><button data-z="nag">Nagano</button></div></div>
+<div id="panel"><p class="count">Loading…</p></div>
+</div>
 <script src="data.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
 <script>
 {
 const T={A:"English kids group takes age 4",B:"Kids group 5+ or age 4 private only",C:"English private only",X:"No English school"};
+const COL={A:"#e04a2f",B:"#3c6fd8",C:"#8a6bd1",X:"#9aa3b8"};
+const order={A:0,B:1,C:2,X:3},T4="ABCX";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const val=s=>s&&s!=="unknown"?s:"";
-let R=[],S={},tier=new Set();
-const st=(()=>{try{return JSON.parse(localStorage.getItem("jsk")||"{}")}catch(e){return {}}})();
-const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({q:$("q").value,pref:$("pref").value,car:$("car").value,age:$("age").value,mode:$("mode").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
 const url=u=>/^https?:\/\//.test(u)?u:"";
-const tierBtns=()=>{$("tiers").innerHTML="ABCX".split("").map(t=>`<button data-t="${t}" aria-pressed="${tier.has(t)}"><b>${R.filter(r=>r.fit_tier===t).length}</b>${t} · ${T[t]}</button>`).join("")};
-const school=s=>{
-  const four=s.kids_group_4yo==="yes"?`<span class="yes">group takes 4yo</span>`:s.kids_group_4yo==="no"?"group: no 4yo":"";
-  const bits=[s.presence==="visits"?"visits":"based here",val(s.kids_group_min_age)&&`group min age ${esc(s.kids_group_min_age)}`,four,val(s.private_min_age)&&`private from ${esc(s.private_min_age)}`,s.adult_beginner_group==="yes"&&"adult beginner group",val(s.childcare)&&s.childcare!=="no"&&`childcare: ${esc(s.childcare)}`].filter(Boolean);
-  const nm=url(s.url)?`<a href="${esc(s.url)}">${esc(s.school)}</a>`:esc(s.school);
-  return `<div><strong>${nm}</strong>${s.english==="limited"?" (limited English)":s.english==="no"?" (Japanese only)":""}<br><span class="sub">${bits.join(" · ")}</span>${val(s.kids_program_note)?`<br>${esc(s.kids_program_note)}`:""}${val(s.booking_note)?`<br><span class="sub">${esc(s.booking_note)}</span>`:""}</div>`};
-const card=r=>{
-  const t=/^[ABCX]$/.test(r.fit_tier)?r.fit_tier:"";
-  const head=`<div class="top"><div class="tag t${t}" title="${esc(T[t]||"")}">${t||"?"}</div><div><h3>${esc(r.name)}</h3><div class="sub">${esc(r.name_ja)} · ${esc(r.cluster)}, ${esc(r.prefecture)}${val(r.size)?` · ${esc(r.size)}`:""}</div></div></div>`;
-  if(r.depth==="brief")return `<article class="brief" id="r-${esc(r.id)}">${head}${val(r.notes)?`<div class="notes">${esc(r.notes)}</div>`:""}</article>`;
-  const f=[["Runs b/i/a",r.runs_by_level],["Km b/i/a",r.km_by_level],["For beginners",r.rep_beginner],["For strong skiers",r.rep_advanced],["Mixed group",r.mixed_group],["Lift-linked",r.lift_linked],["Nearby by road",r.nearby_by_road],["Crowds at CNY",r.crowding_peak],["Stay",r.stay_near],["Getting there",r.access],["Car",r.car_needed],["Big-tub lodging",r.private_bath_lodging],["Beginner runs",r.beginner_terrain],["Kids area",r.kids_area],["Open at CNY",r.cny_open]].filter(x=>val(x[1]));
-  const sc=(S[r.id]||[]).sort((a,b)=>(b.kids_group_4yo==="yes")-(a.kids_group_4yo==="yes")||(a.presence==="visits")-(b.presence==="visits"));
-  const src=((r.sources||"")+";"+(r.pass2_sources||"")).split(";").map(s=>s.trim()).filter(url);
-  return `<article id="r-${esc(r.id)}">${head}
-  <dl class="facts">${f.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-  ${sc.length?`<div class="sch">${sc.map(school).join("")}</div>`:""}
-  ${val(r.notes)?`<div class="notes">${esc(r.notes)}</div>`:""}
-  ${val(r.verify_note)?`<div class="v">Check: ${esc(r.verify_note)}</div>`:""}
-  <div class="links">${url(r.map_url)?`<a href="${esc(r.map_url)}">Map</a>`:""}${src.length?`<details><summary>Sources (${src.length})</summary>${src.map(s=>`<a href="${esc(s)}">${esc(s.replace(/^https?:\/\/(www\.)?/,"").slice(0,60))}</a>`).join("<br>")}</details>`:""}</div></article>`};
-const order={A:0,B:1,C:2,X:3};
-const Z={all:[[36.0,137.9],[43.9,143.2]],hok:[[41.6,139.6],[45.0,145.0]],nag:[[35.5,137.5],[37.1,138.9]]};
-const COL={A:"#e04a2f",B:"#3c6fd8",C:"#8a6bd1",X:"#9aa3b8"};
-let M=null,ML=null;
-if(window.L){
-  M=L.map("map",{scrollWheelZoom:false}).fitBounds(Z.all);
-  const TP=[["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'],["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",'Tiles &copy; Esri']];
-  let ti=0,bad=0,TL=null;
-  const tiles=()=>{TL&&M.removeLayer(TL);bad=0;TL=L.tileLayer(TP[ti][0],{maxZoom:17,attribution:TP[ti][1]}).on("tileerror",()=>{if(++bad>3&&ti<TP.length-1){ti++;tiles()}}).addTo(M)};
-  tiles();
-  ML=L.layerGroup().addTo(M);
-}else $("mapwrap").hidden=true;
-const show=id=>{let a=document.getElementById("r-"+id);if(!a&&!$("brief").checked){$("brief").checked=true;draw();a=document.getElementById("r-"+id)}if(!a)return;a.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});a.classList.add("flash");setTimeout(()=>a.classList.remove("flash"),1600)};
-const drawMaps=rows=>{
-  if(!ML)return;ML.clearLayers();
-  for(const r of rows.filter(r=>r.lat!==""&&r.lng!=="").sort((a,b)=>(order[b.fit_tier]??4)-(order[a.fit_tier]??4))){
-    const t=/^[ABCX]$/.test(r.fit_tier)?r.fit_tier:"X";
-    const m=L.circleMarker([r.lat,r.lng],{radius:{A:9,B:7,C:6,X:4}[t],color:"#fff",weight:1.5,fillColor:COL[t],fillOpacity:.95}).addTo(ML);
-    const el=document.createElement("div");el.innerHTML=`<strong>${esc(r.name)}</strong> · ${t}<br>${esc(r.english_schools.split(";")[0]||"")}<br><button>Show details</button>`;
-    el.querySelector("button").onclick=()=>show(r.id);
-    m.bindPopup(el).bindTooltip(r.name)}};
+const tierOf=r=>/^[ABCX]$/.test(r.fit_tier)?r.fit_tier:"X";
 const n=v=>/^\d+$/.test(v)?+v:99;
-const fits=(r,age,mode)=>!age||(S[r.id]||[]).some(s=>(s.english==="yes"||s.english==="limited")&&(n(s.kids_group_min_age)<=age||(mode==="p"&&n(s.private_min_age)<=age)));
-const draw=()=>{
-  const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value,b=$("brief").checked,age=+$("age").value||0,mode=$("mode").value;
-  const all=R.filter(r=>fits(r,age,mode)&&(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(r.fit_tier))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))
-    ;const rows=all.filter(r=>b||r.depth!=="brief").sort((x,y)=>(order[x.fit_tier]??4)-(order[y.fit_tier]??4)||x.cluster.localeCompare(y.cluster)||x.name.localeCompare(y.name));
-  $("count").textContent=`${rows.length} of ${R.length} ski areas`;
-  drawMaps(all);
-  $("grid").innerHTML=rows.length?rows.map(card).join(""):`<p class="empty">No ski areas match.</p>`;
-  save()};
+const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-");
+const panel=$("panel");
+let R=[],S={},BY={},tier=new Set(),AL=null,ID={},sel=null,browseTop=0,rows=[];
+const st=(()=>{try{return JSON.parse(localStorage.getItem("jsk")||"{}")}catch(e){return {}}})();
+const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({lk:st.lk,closedRg:[...closedRg],base:st.base,snow:st.snow,openAll,q:$("q").value,pref:$("pref").value,car:$("car").value,age:$("age").value,mode:$("mode").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
+
+const eng=s=>s.english==="yes"||s.english==="limited";
+const fits=(r,age,mode)=>!age||(S[r.id]||[]).some(s=>eng(s)&&(n(s.kids_group_min_age)<=age||(mode==="p"&&n(s.private_min_age)<=age)));
+const youngest=r=>{const m=Math.min(99,...(S[r.id]||[]).filter(eng).map(s=>n(s.kids_group_min_age)));return m<99?m:null};
+const lk=(v,self)=>{if(!AL)return esc(v);let o="",i=0,m;v=String(v);AL.lastIndex=0;
+  while((m=AL.exec(v))){const id=ID[m[0]];if(id&&id!==self&&BY[id]){o+=esc(v.slice(i,m.index))+`<a class="rl" href="#r-${esc(id)}">${esc(m[0])}</a>`;i=m.index+m[0].length}}
+  return o+esc(v.slice(i))};
+
+/* ---------- little graphics ---------- */
+const RATE={poor:1,"poor-ok":2,ok:3,"ok-good":3.5,good:4,"good-great":4.5,great:5};
+const CROWD={low:1,"low-med":1.5,med:2,"med-high":2.5,high:3},LODGE={few:1,some:2,lots:3};
+const lead=v=>String(v||"").trim().toLowerCase().split(/[:;,( ]/)[0];
+const rest=v=>{v=String(v||"");const i=v.indexOf(":");return i>-1&&i<16?v.slice(i+1).trim():v};
+const short=v=>{v=rest(v);const c=v.split(/[;(]|\. /)[0].trim();return c.length>90?c.slice(0,88).replace(/\s\S*$/,"")+"…":c};
+const dots=x=>`<span class="dots">${[1,2,3,4,5].map(i=>`<i style="--f:${Math.max(0,Math.min(1,x-i+1))*100}%"></i>`).join("")}</span>`;
+const meter=(x,max,hot)=>`<span class="meter${hot?" hot":""}">${Array.from({length:max},(_,i)=>`<i class="${x>=i+1||x>i+.4?"on":""}"></i>`).join("")}</span>`;
+const trip=v=>{v=String(v||"");if(/^\s*unknown/i.test(v))return null;const m=v.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)(?!\s*%|[\d.])/);return m?[+m[1],+m[2],+m[3]]:null};
+const pct=v=>{const m=String(v||"").match(/(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)\s*%/);return m?[+m[1],+m[2],+m[3]]:null};
+const mix=a=>`<span class="mix">${a.map((x,i)=>x?`<i class="m${i}" style="flex:${x}">${x}</i>`:"").join("")}</span>`;
+let openAll=!!st.openAll,closedRg=new Set(st.closedRg||[]);
+const togBtn=()=>`<button class="tog" id="tog">${openAll?"Collapse all":"Expand all"}</button>`;
+
+/* ---------- browse (right pane) ---------- */
+const rowHtml=r=>{const t=tierOf(r),y=youngest(r),car=["no","helpful","yes"].includes(lead(r.car_needed))?lead(r.car_needed):"";
+  const sub=[y!=null&&`English kids group from ${y}`,r.depth==="brief"&&"small hill",car&&`car: ${car}`].filter(Boolean).join(" · ");
+  return `<a class="row" href="#r-${esc(r.id)}" data-id="${esc(r.id)}"><div class="tag s t${t}">${t}</div><div><span class="nm">${esc(r.name)}</span>${sub?`<span class="sub">${esc(sub)}</span>`:""}</div>${trip(r.runs_by_level)?`<span class="mini" title="Runs beginner / intermediate / advanced">${mix(trip(r.runs_by_level))}</span>`:""}</a>`};
+const best=rs=>Math.min(...rs.map(r=>order[tierOf(r)]));
+const browse=list=>{
+  const regs=[...new Set(list.map(r=>r.area))];
+  const tree=regs.map(g=>{
+    const cls={};for(const r of list.filter(r=>r.area===g))(cls[r.cluster]??=[]).push(r);
+    const ks=Object.keys(cls).sort((x,y)=>best(cls[x])-best(cls[y])||cls[y].filter(r=>r.fit_tier==="A").length-cls[x].filter(r=>r.fit_tier==="A").length||x.localeCompare(y));
+    return `<details class="rg" data-rg="${esc(g)}"${openAll||!closedRg.has(g)?" open":""}><summary><h2 class="reg">${esc(g)}</h2><span class="tally">${list.filter(r=>r.area===g).length}</span></summary>`+ks.map(k=>{const rs=cls[k],b=T4[best(rs)];
+      const tally=T4.split("").map(t=>[t,rs.filter(r=>tierOf(r)===t).length]).filter(x=>x[1]).map(([t,c])=>`${c} ${t}`).join(" · ");
+      const gs={};for(const r of rs)(gs[r.complex||""]??=[]).push(r);
+      const keys=Object.keys(gs).sort((x,y)=>(x==="")-(y==="")||best(gs[x])-best(gs[y]));
+      const body=keys.map(c=>(c?`<div class="cxh" data-cx="${esc(c)}">Linked on one pass: ${esc(c)}</div>`:keys.length>1?`<div class="cxh sep">Separate ski areas</div>`:"")+
+        gs[c].sort((x,y)=>order[tierOf(x)]-order[tierOf(y)]||x.name.localeCompare(y.name)).map(rowHtml).join("")).join("");
+      return `<details class="cl" data-cl="${esc(k)}" id="c-${slug(k)}"${openAll||b<"C"?" open":""}><summary><div class="tag s t${b}">${b}</div><h3>${esc(k)}</h3><span class="tally">${rs.length} · ${tally}</span></summary>${body}</details>`}).join("")+`</details>`}).join("");
+  panel.innerHTML=`<div class="hd"><p class="count">${list.length} of ${R.length} ski areas${$("brief").checked?"":" (small hills hidden)"}</p>${togBtn()}</div>`+(list.length?tree:`<p class="empty">No ski areas match.</p>`)};
+
+/* ---------- detail (right pane) ---------- */
+const school=s=>{
+  const four=s.kids_group_4yo==="yes"?`<span class="chip hot">takes 4yo</span>`:"";
+  const age=val(s.kids_group_min_age)?`<span class="chip">group ${esc(s.kids_group_min_age)}+</span>`:"";
+  const bits=[s.presence==="visits"?"visits this area":"based here",val(s.private_min_age)&&`private from ${esc(s.private_min_age)}`,s.adult_beginner_group==="yes"&&"adult beginner group",val(s.childcare)&&s.childcare!=="no"&&`childcare: ${esc(s.childcare)}`,s.english==="limited"&&"limited English",s.english==="no"&&"Japanese only"].filter(Boolean);
+  const nm=url(s.url)?`<a href="${esc(s.url)}">${esc(s.school)}</a>`:esc(s.school);
+  return `<details class="sec"${openAll?" open":""}><summary><b>${esc(s.school)}</b><span>${age}${four}</span></summary><div>${nm} · ${bits.join(" · ")}${val(s.kids_program_note)?`<br>${esc(s.kids_program_note)}`:""}${val(s.season_note)?`<br><span class="sub">${esc(s.season_note)}</span>`:""}${val(s.booking_note)?`<br><span class="sub">${esc(s.booking_note)}</span>`:""}</div></details>`};
+const tile=(k,body,full)=>`<div class="tile" title="${esc(full||"")}"><span class="k">${k}</span>${body}</div>`;
+const detail=r=>{
+  const t=tierOf(r),y=youngest(r);
+  const crumb=`<div class="crumb"><span>${esc(r.area)}</span>›<a class="rl" data-cl="${esc(r.cluster)}" href="#c-${slug(r.cluster)}">${esc(r.cluster)}</a>${r.complex?`›<span class="cx" data-cx="${esc(r.complex)}">${esc(r.complex)}</span>`:""}</div>`;
+  const runs=trip(r.runs_by_level),km=trip(r.km_by_level),pc=pct(r.runs_by_level),rb=RATE[lead(r.rep_beginner)],ra=RATE[lead(r.rep_advanced)],cr=CROWD[lead(r.crowding_peak)],lo=LODGE[lead(r.private_bath_lodging)],car=lead(r.car_needed);
+  const tiles=[
+    y!=null&&tile("English kids group from",`<span class="big">${y}</span> <span class="w">yrs</span>`,"Youngest age taken in an English kids group lesson at this ski area"),
+    runs&&tile("Runs: beginner / int / adv",mix(runs),r.runs_by_level),
+    !runs&&km&&tile("Km: beginner / int / adv",mix(km),r.km_by_level),
+    !runs&&!km&&pc&&tile("Run mix, %: beg / int / adv",mix(pc),r.runs_by_level),
+    rb&&tile("For beginners",`${dots(rb)}<span class="w">${rb}/5</span>`,r.rep_beginner),
+    ra&&tile("For strong skiers",`${dots(ra)}<span class="w">${ra}/5</span>`,r.rep_advanced),
+    cr&&tile("Crowds at CNY",`${meter(cr,3,true)}<span class="w">${esc(lead(r.crowding_peak))}</span>`,r.crowding_peak),
+    car&&car!=="unknown"&&tile("Car",`<span class="w">${car==="no"?"Not needed":car==="yes"?"Needed":"Helpful"}</span>`,r.car_needed),
+    lo&&tile("Big-tub lodging",`${meter(lo,3)}<span class="w">${esc(lead(r.private_bath_lodging))}</span>`,r.private_bath_lodging),
+  ].filter(Boolean).join("");
+  const secs=[["Mixed group",r.mixed_group],["Lift-linked",r.lift_linked],["Nearby by road",r.nearby_by_road],["Getting there",r.access],["Stay",r.stay_near],["Car",r.car_needed],["Crowds",r.crowding_peak],["For beginners",r.rep_beginner],["For strong skiers",r.rep_advanced],["Runs",r.runs_by_level],["Notes",r.notes],["Check",r.verify_note]].filter(x=>val(x[1]));
+  const sec=([k,v])=>`<details class="sec"${openAll?" open":""}><summary><b>${k}</b><span>${lk(short(v),r.id)}</span></summary><div>${lk(v,r.id)}</div></details>`;
+  const sc=(S[r.id]||[]).slice().sort((a,b)=>(b.kids_group_4yo==="yes")-(a.kids_group_4yo==="yes")||(a.presence==="visits")-(b.presence==="visits"));
+  const src=((r.sources||"")+";"+(r.pass2_sources||"")).split(";").map(s=>s.trim()).filter(url);
+  const cx=r.complex?R.filter(x=>x.complex===r.complex&&x.id!==r.id):[];
+  const sib=R.filter(x=>x.cluster===r.cluster&&x.id!==r.id&&!cx.includes(x)).sort((a,b)=>order[tierOf(a)]-order[tierOf(b)]||a.name.localeCompare(b.name));
+  return `<div class="hd"><button class="back" id="back">← All ski areas</button>${togBtn()}</div>
+  <div class="top"><div class="tag t${t}" title="${esc(T[t])}">${t}</div><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.name_ja)}${val(r.size)?` · ${esc(r.size)}`:""}</div>${crumb}</div></div>
+  ${tiles?`<div class="tiles">${tiles}</div>`:""}
+  <div class="links">${url(r.trail_map_url)?`<a href="${esc(r.trail_map_url)}">Trail map${[r.trail_map_kind==="pdf"&&"PDF",val(r.trail_map_season)].filter(Boolean).length?` (${[r.trail_map_kind==="pdf"&&"PDF",val(r.trail_map_season)].filter(Boolean).join(", ")})`:""}</a>`:""}${url(r.map_url)?`<a href="${esc(r.map_url)}">Google Maps</a>`:""}</div>
+  ${sc.length?`<h4>Ski schools</h4>${sc.map(school).join("")}`:""}
+  ${secs.length?`<h4>Details</h4>${secs.map(sec).join("")}`:""}
+  ${cx.length?`<h4 class="cxh" data-cx="${esc(r.complex)}" style="margin-inline-start:0">Linked on one pass: ${esc(r.complex)}</h4>${cx.map(rowHtml).join("")}`:""}
+  ${sib.length?`<h4 data-cl="${esc(r.cluster)}">Also in ${esc(r.cluster)}</h4>${sib.map(rowHtml).join("")}`:""}
+  ${src.length?`<details class="src"><summary>Sources (${src.length})</summary>${src.map(s=>`<a href="${esc(s)}">${esc(s.replace(/^https?:\/\/(www\.)?/,"").slice(0,70))}</a>`).join("<br>")}</details>`:""}`};
+
+/* ---------- map ---------- */
+const Z={all:[[36.0,137.9],[43.9,143.2]],hok:[[41.6,139.6],[45.0,145.0]],nag:[[35.5,137.5],[37.1,138.9]]};
+let M=null,ML=null,MK={},HL=null,LK=null,hiKey="";
+const hull=pts=>{pts=pts.slice().sort((a,b)=>a[1]-b[1]||a[0]-b[0]);if(pts.length<3)return pts;
+  const cr=(o,a,b)=>(a[1]-o[1])*(b[0]-o[0])-(a[0]-o[0])*(b[1]-o[1]),lo=[],up=[];
+  for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  for(const p of pts.slice().reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+  return lo.slice(0,-1).concat(up.slice(0,-1))};
+let edge=null;
+const pointAt=(pts,label)=>{if(!M)return;if(!edge){edge=document.createElement("div");edge.className="edge";$("mapbox").appendChild(edge)}
+  const sz=M.getSize(),b=M.getBounds();if(pts.some(p=>b.contains(p))){edge.hidden=true;return}
+  const ll=L.latLng(pts.reduce((a,p)=>a+p[0],0)/pts.length,pts.reduce((a,p)=>a+p[1],0)/pts.length);
+  const q=M.latLngToContainerPoint(ll),cx=sz.x/2,cy=sz.y/2,dx=q.x-cx,dy=q.y-cy,pad=30;
+  const k=Math.min((cx-pad)/Math.max(Math.abs(dx),1e-9),(cy-pad)/Math.max(Math.abs(dy),1e-9)),x=cx+dx*k,y=cy+dy*k;
+  edge.className="edge"+(x>sz.x-120?" r":x<120?" l":"")+(y>sz.y-60?" b":"");
+  edge.style.left=x+"px";edge.style.top=y+"px";
+  edge.innerHTML=`<i style="transform:rotate(${Math.atan2(dy,dx)*180/Math.PI}deg)"></i><span>${esc(label)}</span>`;edge.hidden=false};
+const hi=(key,ids,label)=>{if(!HL||key===hiKey)return;hiKey=key;HL.clearLayers();if(edge)edge.hidden=true;if(!ids)return;
+  const pts=ids.filter(i=>BY[i]&&BY[i].lat!=="").map(i=>[BY[i].lat,BY[i].lng]);if(!pts.length)return;
+  const o={pane:"hl",interactive:false,color:"#e04a2f",weight:30,opacity:.38,lineJoin:"round",lineCap:"round",fillColor:"#e04a2f",fillOpacity:.3};
+  const h=hull(pts);(h.length>2?L.polygon(h,o):h.length===2?L.polyline(h,o):L.circleMarker(h[0],{...o,radius:16,weight:10})).addTo(HL);
+  pointAt(pts,label||"");
+  for(const p of pts)L.circleMarker(p,{pane:"hl",interactive:false,radius:13,color:"#121a33",weight:2.5,fill:false}).addTo(HL)};
+if(window.L){
+  M=L.map("map",{scrollWheelZoom:true}).fitBounds(Z.all);
+  const E="https://server.arcgisonline.com/ArcGIS/rest/services/",EA="Tiles &copy; Esri",OA='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const base={
+    "English, detailed when zoomed in":L.layerGroup([L.tileLayer(E+"NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:9,attribution:"Tiles &copy; Esri, National Geographic"}),L.tileLayer(E+"World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{minZoom:10,maxZoom:18,attribution:EA})]),
+    "Topo, English + Japanese":L.tileLayer(E+"World_Topo_Map/MapServer/tile/{z}/{y}/{x}",{maxZoom:18,attribution:EA}),
+    "OpenStreetMap, Japanese labels":L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:OA})};
+  const snow=L.tileLayer("https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png",{minZoom:10,maxZoom:18,attribution:'Runs and lifts &copy; <a href="https://www.opensnowmap.org">OpenSnowMap</a>'});
+  const bk=Object.keys(base),pick=bk.includes(st.base)?st.base:bk[0];
+  base[pick].addTo(M);if(st.snow!==false)snow.addTo(M);
+  M.createPane("lk").style.zIndex=380;LK=L.layerGroup();if(st.lk!==false)LK.addTo(M);
+  L.control.layers(base,{"Ski runs + lifts":snow,"Lift-linked outlines":LK},{position:"bottomleft"}).addTo(M);
+  M.on("baselayerchange",e=>{st.base=e.name;save()});
+  M.on("overlayadd overlayremove",e=>{const on=e.type==="overlayadd";if(e.layer===snow)st.snow=on;else st.lk=on;save()});
+  M.createPane("hl").style.zIndex=390;
+  M.on("movestart",()=>{if(edge)edge.hidden=true});
+  ML=L.layerGroup().addTo(M);HL=L.layerGroup().addTo(M);
+}else{$("mapbox").hidden=true;$("split").classList.add("nomap")}
+const RAD={A:9,B:7,C:6,X:4};
+const ring=(lat,lng,km)=>Array.from({length:16},(_,i)=>{const a=i*Math.PI/8;return [lat+km/111*Math.sin(a),lng+km/(111*Math.cos(lat*Math.PI/180))*Math.cos(a)]});
+const drawLinks=()=>{if(!LK)return;LK.clearLayers();const g={};for(const r of R)if(r.complex&&r.lat!=="")(g[r.complex]??=[]).push(r);
+  for(const [k,rs] of Object.entries(g)){if(rs.length<2)continue;
+    L.polygon(hull(rs.flatMap(r=>ring(r.lat,r.lng,1.5))),{pane:"lk",color:"#121a33",weight:2,dashArray:"7 6",fillColor:"#121a33",fillOpacity:.06})
+     .bindTooltip("Linked on one pass: "+k,{sticky:true}).on("click",()=>{location.hash="c-"+slug(rs[0].cluster)}).addTo(LK)}};
+const dotStyle=(r,on)=>{const t=tierOf(r);return on?{radius:RAD[t]+5,color:"#121a33",weight:3,fillColor:COL[t],fillOpacity:1}:{radius:RAD[t],color:"#fff",weight:1.5,fillColor:COL[t],fillOpacity:.95}};
+const mark=id=>{
+  for(const el of panel.querySelectorAll(".hot"))el.classList.remove("hot");if(!id)return;
+  const q=CSS.escape(id),els=[...panel.querySelectorAll(`a.row[data-id="${q}"],a.rl[href="#r-${q}"]`)];
+  for(const el of els)el.classList.add("hot");
+  const vis=els.find(el=>el.offsetParent!==null);
+  if(vis){const pr=panel.getBoundingClientRect(),er=vis.getBoundingClientRect();if(er.top<pr.top||er.bottom>pr.bottom)vis.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+  else if(els[0]){let d=els[0].closest("details");while(d&&d.parentElement.closest("details:not([open])"))d=d.parentElement.closest("details:not([open])");d?.querySelector(":scope>summary")?.classList.add("hot")}};
+const drawMap=list=>{
+  if(!ML)return;ML.clearLayers();MK={};hiKey="";HL.clearLayers();
+  const show=list.slice();if(sel&&!show.includes(BY[sel]))show.push(BY[sel]);
+  for(const r of show.filter(r=>r.lat!==""&&r.lng!=="").sort((a,b)=>order[tierOf(b)]-order[tierOf(a)])){
+    const m=L.circleMarker([r.lat,r.lng],dotStyle(r,r.id===sel)).addTo(ML);
+    m.bindTooltip(r.name);m.on("click",()=>{location.hash="r-"+r.id});m.on("mouseover",()=>mark(r.id));m.on("mouseout",()=>mark(null));MK[r.id]=m}
+  if(sel&&MK[sel])MK[sel].bringToFront()};
+const focus=r=>{if(!M||r.lat==="")return;const ll=L.latLng(r.lat,r.lng);if(M.getZoom()<7||!M.getBounds().pad(-.1).contains(ll))M.setView(ll,Math.max(M.getZoom(),8))};
+
+/* ---------- state + routing ---------- */
+const filt=()=>{const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value,age=+$("age").value||0,mode=$("mode").value;
+  return R.filter(r=>fits(r,age,mode)&&(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(r.fit_tier))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))};
+const tierBtns=()=>{$("tiers").innerHTML=T4.split("").map(t=>`<button data-t="${t}" aria-pressed="${tier.has(t)}" title="${esc(T[t])}"><b>${R.filter(r=>r.fit_tier===t).length}</b>${t}</button>`).join("")};
+const draw=()=>{rows=filt();drawMap(rows);if(!sel)browse(rows.filter(r=>$("brief").checked||r.depth!=="brief"));save()};
+const route=()=>{
+  hi("",null);mark(null);
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h.startsWith("r-")&&BY[h.slice(2)]){
+    if(!sel)browseTop=panel.scrollTop;
+    sel=h.slice(2);panel.innerHTML=detail(BY[sel]);panel.scrollTop=0;drawMap(rows);focus(BY[sel]);
+    if(matchMedia("(max-width:900px)").matches)panel.scrollIntoView();
+  }else{
+    const was=sel;sel=null;draw();
+    if(h.startsWith("c-")){const c=$(h);if(c){c.open=true;c.scrollIntoView({block:"start"})}}
+    else if(was)panel.scrollTop=browseTop;
+  }};
 const init=d=>{
-  R=d.resorts;for(const s of d.schools)(S[s.resort_id]??=[]).push(s);
+  R=d.resorts;for(const r of R)BY[r.id]=r;for(const s of d.schools)(S[s.resort_id]??=[]).push(s);
+  if(d.aliases){for(const [a,i] of d.aliases)ID[a]=i;AL=new RegExp("\\b("+d.aliases.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")\\b","g")}
   $("q").value=st.q||"";$("pref").value=st.pref||"";$("car").value=st.car||"";$("age").value=st.age||"";$("mode").value=st.mode||"g";$("brief").checked=!!st.brief;tier=new Set(st.tier||[]);
-  tierBtns();draw()};
-if(window.CATALOG)init(window.CATALOG);else fetch("data.json").then(r=>r.json()).then(init).catch(()=>{$("count").textContent="Could not load the data."});
+  tierBtns();drawLinks();rows=filt();route();if(M)setTimeout(()=>M.invalidateSize(),0)};
+
+/* ---------- events ---------- */
+panel.addEventListener("click",e=>{if(e.target.id==="back"){history.pushState(null,"",location.pathname+location.search);route()}
+  if(e.target.id==="tog"){openAll=!openAll;for(const d of panel.querySelectorAll("details.sec,details.cl,details.rg"))d.open=openAll;if(openAll)closedRg.clear();e.target.textContent=openAll?"Collapse all":"Expand all";save()}});
+let tipOn=null;
+panel.addEventListener("mouseover",e=>{
+  const rl=e.target.closest('a.rl[href^="#r-"]'),a=e.target.closest("a.row"),c=e.target.closest("[data-cx]"),l=e.target.closest("details.cl>summary,[data-cl]:not(details)");
+  if(tipOn&&tipOn!==a?.dataset.id){MK[tipOn]?.closeTooltip();tipOn=null}
+  if(rl){const id=rl.getAttribute("href").slice(3);hi("r:"+id,[id],BY[id]?.name)}
+  else if(a){hi("r:"+a.dataset.id,[a.dataset.id],BY[a.dataset.id]?.name);if(MK[a.dataset.id]){MK[a.dataset.id].openTooltip();tipOn=a.dataset.id}}
+  else if(c){const k=c.dataset.cx;hi("x:"+k,R.filter(r=>r.complex===k).map(r=>r.id),k)}
+  else if(l){const k=(l.closest("[data-cl]")||l).dataset.cl;hi("c:"+k,R.filter(r=>r.cluster===k).map(r=>r.id),k)}
+  else hi("",null)});
+panel.addEventListener("mouseleave",()=>{hi("",null);if(tipOn){MK[tipOn]?.closeTooltip();tipOn=null}});
 $("tiers").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.t;if(!t)return;tier.has(t)?tier.delete(t):tier.add(t);tierBtns();draw()});
 document.querySelector(".zoom").addEventListener("click",e=>{const z=e.target.dataset.z;if(z&&M)M.fitBounds(Z[z])});
 for(const id of ["q","pref","car","age","mode","brief"])$(id).addEventListener("input",draw);
+panel.addEventListener("toggle",e=>{const d=e.target;if(d.matches?.("details.rg")){d.open?closedRg.delete(d.dataset.rg):closedRg.add(d.dataset.rg);save()}},true);
+window.addEventListener("hashchange",route);
+window.addEventListener("popstate",route);
+if(window.CATALOG)init(window.CATALOG);else panel.innerHTML=`<p class="empty">Could not load the data.</p>`;
 }
 </script>
 </body>
