@@ -72,6 +72,8 @@ article.flash{outline:3px solid var(--red)}
 <input type="search" id="q" placeholder="Search resort, school, town">
 <select id="pref"><option value="">All prefectures</option><option>Nagano</option><option>Hokkaido</option><option>Niigata</option></select>
 <select id="car"><option value="">Any car need</option><option value="no">No car</option><option value="helpful">Car helpful</option><option value="yes">Car needed</option></select>
+<select id="age" aria-label="Youngest skier"><option value="">Any kid age</option><option value="3">Youngest is 3</option><option value="4">Youngest is 4</option><option value="5">Youngest is 5</option><option value="6">Youngest is 6</option></select>
+<select id="mode" aria-label="Lesson type"><option value="g">Group lesson</option><option value="p">Group or private</option></select>
 <label class="ck"><input type="checkbox" id="brief"> Small hills</label>
 </div></div>
 <main><div class="w">
@@ -89,7 +91,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const val=s=>s&&s!=="unknown"?s:"";
 let R=[],S={},tier=new Set();
 const st=(()=>{try{return JSON.parse(localStorage.getItem("jsk")||"{}")}catch(e){return {}}})();
-const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({q:$("q").value,pref:$("pref").value,car:$("car").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
+const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({q:$("q").value,pref:$("pref").value,car:$("car").value,age:$("age").value,mode:$("mode").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
 const url=u=>/^https?:\/\//.test(u)?u:"";
 const tierBtns=()=>{$("tiers").innerHTML="ABCX".split("").map(t=>`<button data-t="${t}" aria-pressed="${tier.has(t)}"><b>${R.filter(r=>r.fit_tier===t).length}</b>${t} · ${T[t]}</button>`).join("")};
 const school=s=>{
@@ -131,9 +133,11 @@ const drawMaps=rows=>{
     const el=document.createElement("div");el.innerHTML=`<strong>${esc(r.name)}</strong> · ${t}<br>${esc(r.english_schools.split(";")[0]||"")}<br><button>Show details</button>`;
     el.querySelector("button").onclick=()=>show(r.id);
     m.bindPopup(el).bindTooltip(r.name)}};
+const n=v=>/^\d+$/.test(v)?+v:99;
+const fits=(r,age,mode)=>!age||(S[r.id]||[]).some(s=>(s.english==="yes"||s.english==="limited")&&(n(s.kids_group_min_age)<=age||(mode==="p"&&n(s.private_min_age)<=age)));
 const draw=()=>{
-  const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value,b=$("brief").checked;
-  const all=R.filter(r=>(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(r.fit_tier))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))
+  const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value,b=$("brief").checked,age=+$("age").value||0,mode=$("mode").value;
+  const all=R.filter(r=>fits(r,age,mode)&&(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(r.fit_tier))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))
     ;const rows=all.filter(r=>b||r.depth!=="brief").sort((x,y)=>(order[x.fit_tier]??4)-(order[y.fit_tier]??4)||x.cluster.localeCompare(y.cluster)||x.name.localeCompare(y.name));
   $("count").textContent=`${rows.length} of ${R.length} ski areas`;
   drawMaps(all);
@@ -141,12 +145,12 @@ const draw=()=>{
   save()};
 const init=d=>{
   R=d.resorts;for(const s of d.schools)(S[s.resort_id]??=[]).push(s);
-  $("q").value=st.q||"";$("pref").value=st.pref||"";$("car").value=st.car||"";$("brief").checked=!!st.brief;tier=new Set(st.tier||[]);
+  $("q").value=st.q||"";$("pref").value=st.pref||"";$("car").value=st.car||"";$("age").value=st.age||"";$("mode").value=st.mode||"g";$("brief").checked=!!st.brief;tier=new Set(st.tier||[]);
   tierBtns();draw()};
 if(window.CATALOG)init(window.CATALOG);else fetch("data.json").then(r=>r.json()).then(init).catch(()=>{$("count").textContent="Could not load the data."});
 $("tiers").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.t;if(!t)return;tier.has(t)?tier.delete(t):tier.add(t);tierBtns();draw()});
 document.querySelector(".zoom").addEventListener("click",e=>{const z=e.target.dataset.z;if(z&&M)M.fitBounds(Z[z])});
-for(const id of ["q","pref","car","brief"])$(id).addEventListener("input",draw);
+for(const id of ["q","pref","car","age","mode","brief"])$(id).addEventListener("input",draw);
 }
 </script>
 </body>
