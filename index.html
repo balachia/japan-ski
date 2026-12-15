@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kid-friendly ski areas</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="A filterable catalog of ski areas in Nagano and Hokkaido, Japan, with the English-language ski schools at each, the youngest age they take in kids group lessons, access, whether a car is needed, and lodging notes. Filter by region, fit tier, car need and text search. Looks like a ski resort guide or directory with indigo bands and red tier badges.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1228);--ink:light-dark(#121a33,#e9edf7);--mute:light-dark(#5a6380,#9aa3c0);--band:#1b2b5e;--card:light-dark(#f3f6fb,#151d3a);--line:light-dark(#d9dfec,#27315a);--red:#e04a2f;--b:#3c6fd8;--c:#8a6bd1;--x:light-dark(#9aa3b8,#56607e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans",sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+header{background:var(--band);color:#fff;padding:28px 16px 22px}
+.w{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:10px 0 0;color:#c9d2ee;max-width:70ch}
+.tiers{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.tiers button{font:inherit;color:#fff;background:#ffffff14;border:1px solid #ffffff33;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;text-align:start}
+.tiers button[aria-pressed=true]{background:#fff;color:var(--band)}
+.tiers b{font-size:26px;font-family:"Zen Kaku Gothic New",sans-serif;margin-inline-end:8px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+.bar .w{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+input[type=search]{flex:1 1 200px}
+label.ck{display:flex;gap:6px;align-items:center;min-height:44px;color:var(--mute)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:16px}
+.count{color:var(--mute);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+article.brief{padding:10px 14px;gap:4px}
+.top{display:flex;gap:10px;align-items:flex-start}
+.tag{flex:none;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 18px "Zen Kaku Gothic New",sans-serif}
+.tA{background:var(--red)}.tB{background:var(--b)}.tC{background:var(--c)}.tX,.t{background:var(--x)}
+h3{font-size:19px}
+.sub{color:var(--mute);font-size:14px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px;margin:0}
+.facts dt{color:var(--mute)}.facts dd{margin:0}
+.sch{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.sch div{margin-bottom:6px}
+.sch strong{font-weight:600}
+.yes{color:var(--red);font-weight:600}
+.notes{font-size:14px}
+.links{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.links a{color:var(--b)}
+details summary{cursor:pointer;color:var(--mute);font-size:13px}
+.mapwrap{position:relative;margin-bottom:18px}
+#map{height:clamp(320px,55vh,560px);border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.zoom{position:absolute;z-index:500;top:10px;right:10px;display:flex;gap:6px}
+.zoom button{font:600 14px "Noto Sans",sans-serif;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.leaflet-popup-content{font:14px/1.4 "Noto Sans",sans-serif}
+.leaflet-popup-content button{font:inherit;color:var(--b);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+article.flash{outline:3px solid var(--red)}
+.v{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>Kid-friendly ski areas</h1>
+<p>Ski areas in Nagano, Myoko and Hokkaido, rated by their English-language ski schools. A means an English kids group lesson takes a 4-year-old.</p>
+<div class="tiers" id="tiers"></div>
+</div></header>
+<div class="bar"><div class="w">
+<input type="search" id="q" placeholder="Search resort, school, town">
+<select id="pref"><option value="">All prefectures</option><option>Nagano</option><option>Hokkaido</option><option>Niigata</option></select>
+<select id="car"><option value="">Any car need</option><option value="no">No car</option><option value="helpful">Car helpful</option><option value="yes">Car needed</option></select>
+<label class="ck"><input type="checkbox" id="brief"> Small hills</label>
+</div></div>
+<main><div class="w">
+<div class="mapwrap" id="mapwrap"><div id="map"></div><div class="zoom"><button data-z="all">All</button><button data-z="hok">Hokkaido</button><button data-z="nag">Nagano</button></div></div>
+<p class="count" id="count">Loading…</p>
+<div class="grid" id="grid"></div>
+</div></main>
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+<script>
+{
+const T={A:"English kids group takes age 4",B:"Kids group 5+ or age 4 private only",C:"English private only",X:"No English school"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const val=s=>s&&s!=="unknown"?s:"";
+let R=[],S={},tier=new Set();
+const st=(()=>{try{return JSON.parse(localStorage.getItem("jsk")||"{}")}catch(e){return {}}})();
+const save=()=>{try{localStorage.setItem("jsk",JSON.stringify({q:$("q").value,pref:$("pref").value,car:$("car").value,brief:$("brief").checked,tier:[...tier]}))}catch(e){}};
+const url=u=>/^https?:\/\//.test(u)?u:"";
+const tierBtns=()=>{$("tiers").innerHTML="ABCX".split("").map(t=>`<button data-t="${t}" aria-pressed="${tier.has(t)}"><b>${R.filter(r=>r.fit_tier===t).length}</b>${t} · ${T[t]}</button>`).join("")};
+const school=s=>{
+  const four=s.kids_group_4yo==="yes"?`<span class="yes">group takes 4yo</span>`:s.kids_group_4yo==="no"?"group: no 4yo":"";
+  const bits=[s.presence==="visits"?"visits":"based here",val(s.kids_group_min_age)&&`group min age ${esc(s.kids_group_min_age)}`,four,val(s.private_min_age)&&`private from ${esc(s.private_min_age)}`,s.adult_beginner_group==="yes"&&"adult beginner group",val(s.childcare)&&s.childcare!=="no"&&`childcare: ${esc(s.childcare)}`].filter(Boolean);
+  const nm=url(s.url)?`<a href="${esc(s.url)}">${esc(s.school)}</a>`:esc(s.school);
+  return `<div><strong>${nm}</strong>${s.english==="limited"?" (limited English)":s.english==="no"?" (Japanese only)":""}<br><span class="sub">${bits.join(" · ")}</span>${val(s.kids_program_note)?`<br>${esc(s.kids_program_note)}`:""}${val(s.booking_note)?`<br><span class="sub">${esc(s.booking_note)}</span>`:""}</div>`};
+const card=r=>{
+  const t=/^[ABCX]$/.test(r.fit_tier)?r.fit_tier:"";
+  const head=`<div class="top"><div class="tag t${t}" title="${esc(T[t]||"")}">${t||"?"}</div><div><h3>${esc(r.name)}</h3><div class="sub">${esc(r.name_ja)} · ${esc(r.cluster)}, ${esc(r.prefecture)}${val(r.size)?` · ${esc(r.size)}`:""}</div></div></div>`;
+  if(r.depth==="brief")return `<article class="brief" id="r-${esc(r.id)}">${head}${val(r.notes)?`<div class="notes">${esc(r.notes)}</div>`:""}</article>`;
+  const f=[["Runs b/i/a",r.runs_by_level],["Km b/i/a",r.km_by_level],["For beginners",r.rep_beginner],["For strong skiers",r.rep_advanced],["Mixed group",r.mixed_group],["Lift-linked",r.lift_linked],["Nearby by road",r.nearby_by_road],["Crowds at CNY",r.crowding_peak],["Stay",r.stay_near],["Getting there",r.access],["Car",r.car_needed],["Big-tub lodging",r.private_bath_lodging],["Beginner runs",r.beginner_terrain],["Kids area",r.kids_area],["Open at CNY",r.cny_open]].filter(x=>val(x[1]));
+  const sc=(S[r.id]||[]).sort((a,b)=>(b.kids_group_4yo==="yes")-(a.kids_group_4yo==="yes")||(a.presence==="visits")-(b.presence==="visits"));
+  const src=((r.sources||"")+";"+(r.pass2_sources||"")).split(";").map(s=>s.trim()).filter(url);
+  return `<article id="r-${esc(r.id)}">${head}
+  <dl class="facts">${f.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+  ${sc.length?`<div class="sch">${sc.map(school).join("")}</div>`:""}
+  ${val(r.notes)?`<div class="notes">${esc(r.notes)}</div>`:""}
+  ${val(r.verify_note)?`<div class="v">Check: ${esc(r.verify_note)}</div>`:""}
+  <div class="links">${url(r.map_url)?`<a href="${esc(r.map_url)}">Map</a>`:""}${src.length?`<details><summary>Sources (${src.length})</summary>${src.map(s=>`<a href="${esc(s)}">${esc(s.replace(/^https?:\/\/(www\.)?/,"").slice(0,60))}</a>`).join("<br>")}</details>`:""}</div></article>`};
+const order={A:0,B:1,C:2,X:3};
+const Z={all:[[36.0,137.9],[43.9,143.2]],hok:[[41.6,139.6],[45.0,145.0]],nag:[[35.5,137.5],[37.1,138.9]]};
+const COL={A:"#e04a2f",B:"#3c6fd8",C:"#8a6bd1",X:"#9aa3b8"};
+let M=null,ML=null;
+if(window.L){
+  M=L.map("map",{scrollWheelZoom:false}).fitBounds(Z.all);
+  const TP=[["https://tile.openstreetmap.org/{z}/{x}/{y}.png",'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'],["https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",'Tiles &copy; Esri']];
+  let ti=0,bad=0,TL=null;
+  const tiles=()=>{TL&&M.removeLayer(TL);bad=0;TL=L.tileLayer(TP[ti][0],{maxZoom:17,attribution:TP[ti][1]}).on("tileerror",()=>{if(++bad>3&&ti<TP.length-1){ti++;tiles()}}).addTo(M)};
+  tiles();
+  ML=L.layerGroup().addTo(M);
+}else $("mapwrap").hidden=true;
+const show=id=>{let a=document.getElementById("r-"+id);if(!a&&!$("brief").checked){$("brief").checked=true;draw();a=document.getElementById("r-"+id)}if(!a)return;a.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});a.classList.add("flash");setTimeout(()=>a.classList.remove("flash"),1600)};
+const drawMaps=rows=>{
+  if(!ML)return;ML.clearLayers();
+  for(const r of rows.filter(r=>r.lat!==""&&r.lng!=="").sort((a,b)=>(order[b.fit_tier]??4)-(order[a.fit_tier]??4))){
+    const t=/^[ABCX]$/.test(r.fit_tier)?r.fit_tier:"X";
+    const m=L.circleMarker([r.lat,r.lng],{radius:{A:9,B:7,C:6,X:4}[t],color:"#fff",weight:1.5,fillColor:COL[t],fillOpacity:.95}).addTo(ML);
+    const el=document.createElement("div");el.innerHTML=`<strong>${esc(r.name)}</strong> · ${t}<br>${esc(r.english_schools.split(";")[0]||"")}<br><button>Show details</button>`;
+    el.querySelector("button").onclick=()=>show(r.id);
+    m.bindPopup(el).bindTooltip(r.name)}};
+const draw=()=>{
+  const q=$("q").value.trim().toLowerCase(),p=$("pref").value,c=$("car").value,b=$("brief").checked;
+  const all=R.filter(r=>(!p||r.prefecture===p)&&(!c||(r.car_needed||"").toLowerCase().startsWith(c))&&(!tier.size||tier.has(r.fit_tier))&&(!q||JSON.stringify([r,S[r.id]||[]]).toLowerCase().includes(q)))
+    ;const rows=all.filter(r=>b||r.depth!=="brief").sort((x,y)=>(order[x.fit_tier]??4)-(order[y.fit_tier]??4)||x.cluster.localeCompare(y.cluster)||x.name.localeCompare(y.name));
+  $("count").textContent=`${rows.length} of ${R.length} ski areas`;
+  drawMaps(all);
+  $("grid").innerHTML=rows.length?rows.map(card).join(""):`<p class="empty">No ski areas match.</p>`;
+  save()};
+const init=d=>{
+  R=d.resorts;for(const s of d.schools)(S[s.resort_id]??=[]).push(s);
+  $("q").value=st.q||"";$("pref").value=st.pref||"";$("car").value=st.car||"";$("brief").checked=!!st.brief;tier=new Set(st.tier||[]);
+  tierBtns();draw()};
+if(window.CATALOG)init(window.CATALOG);else fetch("data.json").then(r=>r.json()).then(init).catch(()=>{$("count").textContent="Could not load the data."});
+$("tiers").addEventListener("click",e=>{const t=e.target.closest("button")?.dataset.t;if(!t)return;tier.has(t)?tier.delete(t):tier.add(t);tierBtns();draw()});
+document.querySelector(".zoom").addEventListener("click",e=>{const z=e.target.dataset.z;if(z&&M)M.fitBounds(Z[z])});
+for(const id of ["q","pref","car","brief"])$(id).addEventListener("input",draw);
+}
+</script>
+</body>
+</html>
